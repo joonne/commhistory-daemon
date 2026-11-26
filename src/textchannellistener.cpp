@@ -63,6 +63,7 @@
 #include <QVersitContactImporter>
 
 #include "textchannellistener.h"
+#include "groupmatch.h"
 #include "notificationmanager.h"
 #include "locstrings.h"
 #include "constants.h"
@@ -1484,39 +1485,17 @@ void TextChannelListener::updateCurrentGroup(int start, int end, const QModelInd
 {
     qCDebug(lcCommhistoryd) << __PRETTY_FUNCTION__ << start << end;
 
-    const Recipient recipient(m_Account->objectPath(), targetId());
-    int fallbackRow = -1;
-    int row = start;
-    for ( ; row <= end; row++) {
-        const QModelIndex &index = m_GroupModel->index(row, 0, parent);
-        const CommHistory::Group &group = m_GroupModel->group(index);
+    QList<CommHistory::Group> groups;
+    for (int row = start; row <= end; row++)
+        groups.append(m_GroupModel->group(m_GroupModel->index(row, 0, parent)));
 
-        qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "Inserted group's account: " << group.localUid();
-        qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "Inserted group's first target: " << group.recipients().value(0).remoteUid();
-
-        if (group.isValid()) {
-            const CommHistory::RecipientList &recipients = group.recipients();
-            if (recipients.count() > 1) {
-                qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "has multiple recipients" << recipients.count();
-                // This is a multi-member group; prefer to continue searching for an exact match
-                if (fallbackRow == -1 && recipients.containsMatch(recipient)) {
-                    qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "set fallbackRow" << fallbackRow;
-                    fallbackRow = row;
-                }
-            } else if (recipients.containsMatch(recipient)) {
-                m_Group = group;
-                qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "found existing group:" << m_Group.id();
-                return;
-            }
-        }
-    }
-    if (row == end) {
-        if (fallbackRow != -1) {
-            m_Group = m_GroupModel->group(m_GroupModel->index(fallbackRow, 0));
-            qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "found existing multi-member group:" << m_Group.id();
-        } else {
-            qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "no existing group found for targetId:" << targetId();
-        }
+    const int match = findChannelGroup(groups, Recipient(m_Account->objectPath(), targetId()),
+                                       m_IsGroupChat && m_GroupHandleType == Tp::HandleTypeRoom);
+    if (match != -1) {
+        m_Group = groups.at(match);
+        qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "found existing group:" << m_Group.id();
+    } else {
+        qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "no existing group found for targetId:" << targetId();
     }
 }
 
