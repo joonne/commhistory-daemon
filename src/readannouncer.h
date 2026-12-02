@@ -1,0 +1,43 @@
+/******************************************************************************
+**
+** This file is part of commhistory-daemon.
+**
+** This library is free software; you can redistribute it and/or modify it
+** under the terms of the GNU Lesser General Public License version 2.1 as
+** published by the Free Software Foundation.
+**
+******************************************************************************/
+
+#ifndef READANNOUNCER_H
+#define READANNOUNCER_H
+
+#include <CommHistory/Group>
+
+#include <QHash>
+#include <QObject>
+#include <QString>
+
+namespace RTComLogger {
+
+// Tells instant messaging connection managers when the user has read a
+// conversation, so that they can tell the sender: the D-Bus signal
+// io.github.sailfish_telepathy.History.ConversationRead(localUid, remoteUid,
+// token of the latest received message) on the session bus.
+class ReadAnnouncer : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit ReadAnnouncer(QObject *parent = nullptr);
+
+private Q_SLOTS:
+    void onGroupsUpdatedFull(const QList<CommHistory::Group> &groups);
+
+private:
+    // The token last announced, by conversation.
+    QHash<int, QString> m_announced;
+};
+
+} // namespace RTComLogger
+
+#endif
