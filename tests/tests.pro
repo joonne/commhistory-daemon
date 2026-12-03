@@ -25,6 +25,7 @@ PROJECT_NAME = commhistory-daemon
 TEMPLATE = subdirs
 SUBDIRS = ut_groupmatch \
           ut_readannouncement \
+          ut_supersede \
           ut_notificationmanager \
           ut_textchannellistener \
           ut_messagereviver

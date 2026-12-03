@@ -64,6 +64,7 @@
 
 #include "textchannellistener.h"
 #include "groupmatch.h"
+#include "supersede.h"
 #include "notificationmanager.h"
 #include "locstrings.h"
 #include "constants.h"
@@ -696,11 +697,8 @@ void TextChannelListener::handleMessages()
                             nManager->showNotification(event, targetId(), m_Group.chatType());
                         }
                     } else {
-                        //update message
-                        originalEvent.setFreeText(event.freeText());
-                        originalEvent.setStartTime(event.startTime());
-                        if (originalEvent.isRead())
-                            originalEvent.setIsRead(false);
+                        //update message: a silent one is an edit in place
+                        originalEvent = superseded(originalEvent, event, silent);
 
                         modifyEvents[event.groupId()] << originalEvent;
                         modifyMessages[event.groupId()] << message;

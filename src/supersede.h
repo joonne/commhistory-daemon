@@ -1,0 +1,27 @@
+/******************************************************************************
+**
+** This file is part of commhistory-daemon.
+**
+** This library is free software; you can redistribute it and/or modify it
+** under the terms of the GNU Lesser General Public License version 2.1 as
+** published by the Free Software Foundation.
+**
+******************************************************************************/
+
+#ifndef SUPERSEDE_H
+#define SUPERSEDE_H
+
+#include <CommHistory/Event>
+
+namespace RTComLogger {
+
+// The original message as a message superseding it leaves it. A silent one is
+// an edit (telepathy-haze): only the text changes, the message keeps its place
+// and read state. Otherwise the replacement takes the original's place as a
+// new, unread message.
+CommHistory::Event superseded(CommHistory::Event original,
+                              const CommHistory::Event &replacement, bool silent);
+
+} // namespace RTComLogger
+
+#endif
