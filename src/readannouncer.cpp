@@ -11,6 +11,7 @@
 #include "readannouncer.h"
 #include "readannouncement.h"
 #include "notificationmanager.h"
+#include "supersede.h"
 
 #include <CommHistory/databaseio.h>
 #include <CommHistory/eventmodel.h>
@@ -34,6 +35,20 @@ ReadAnnouncer::ReadAnnouncer(QObject *parent)
         QString(), QStringLiteral("/io/github/sailfish_telepathy/Haze"),
         QStringLiteral("io.github.sailfish_telepathy.Haze.Read"), QStringLiteral("ReadElsewhere"),
         this, SLOT(onReadElsewhere(QString)));
+    QDBusConnection::sessionBus().connect(
+        QString(), QStringLiteral("/io/github/sailfish_telepathy/Haze"),
+        QStringLiteral("io.github.sailfish_telepathy.Haze.History"), QStringLiteral("MessageDeleted"),
+        this, SLOT(onMessageDeleted(QString)));
+}
+
+void ReadAnnouncer::onMessageDeleted(const QString &token)
+{
+    CommHistory::Event event;
+    if (!CommHistory::DatabaseIO::instance()->getEventByMessageToken(token, event)
+        || !removableByToken(event))
+        return;
+    CommHistory::EventModel model;
+    model.deleteEvent(event.id());
 }
 
 void ReadAnnouncer::onReadElsewhere(const QString &token)

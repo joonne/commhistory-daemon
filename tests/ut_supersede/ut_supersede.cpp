@@ -14,6 +14,7 @@
 
 using namespace CommHistory;
 using RTComLogger::superseded;
+using RTComLogger::removableByToken;
 
 namespace {
 
@@ -57,6 +58,21 @@ private slots:
         QCOMPARE(replaced.freeText(), QStringLiteral("new"));
         QCOMPARE(replaced.startTime().toMSecsSinceEpoch(), qint64(5000));
         QVERIFY(!replaced.isRead());
+    }
+
+    // A message deleted for everyone goes from the history; only instant
+    // messages are deleted this way, never an SMS with the same token.
+    void onlyInstantMessagesAreRemovedByToken()
+    {
+        Event im = message(QStringLiteral("hi"), 1000, true);
+        im.setId(3);
+        im.setType(Event::IMEvent);
+        Event sms = im;
+        sms.setType(Event::SMSEvent);
+
+        QVERIFY(removableByToken(im));
+        QVERIFY(!removableByToken(sms));
+        QVERIFY(!removableByToken(Event()));
     }
 };
 

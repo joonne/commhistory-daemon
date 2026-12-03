@@ -37,6 +37,8 @@ private Q_SLOTS:
     // telepathy-haze: the user read the chat on another device up to the
     // message with this token.
     void onReadElsewhere(const QString &token);
+    // telepathy-haze: the message with this token was deleted for everyone.
+    void onMessageDeleted(const QString &token);
 
 private:
     // The token last announced, by conversation.

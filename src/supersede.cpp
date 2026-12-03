@@ -23,4 +23,9 @@ CommHistory::Event superseded(CommHistory::Event original,
     return original;
 }
 
+bool removableByToken(const CommHistory::Event &event)
+{
+    return event.isValid() && event.type() == CommHistory::Event::IMEvent;
+}
+
 } // namespace RTComLogger

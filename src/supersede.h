@@ -22,6 +22,10 @@ namespace RTComLogger {
 CommHistory::Event superseded(CommHistory::Event original,
                               const CommHistory::Event &replacement, bool silent);
 
+// Whether a message deleted for everyone, found by its token, may be removed
+// from the history: instant messages only.
+bool removableByToken(const CommHistory::Event &event);
+
 } // namespace RTComLogger
 
 #endif
