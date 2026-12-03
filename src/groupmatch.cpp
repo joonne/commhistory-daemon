@@ -37,4 +37,15 @@ int findChannelGroup(const QList<CommHistory::Group> &groups,
     return -1;
 }
 
+CommHistory::Group roomConversation(const QString &localUid, const QString &room,
+                                    const QString &title)
+{
+    CommHistory::Group group;
+    group.setLocalUid(localUid);
+    group.setRecipients(CommHistory::Recipient(localUid, room));
+    group.setChatType(CommHistory::Group::ChatTypeRoom);
+    group.setChatName(title);
+    return group;
+}
+
 } // namespace RTComLogger

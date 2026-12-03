@@ -22,6 +22,7 @@
 
 using namespace CommHistory;
 using RTComLogger::findChannelGroup;
+using RTComLogger::roomConversation;
 
 namespace {
 
@@ -46,6 +47,7 @@ class Ut_GroupMatch : public QObject
 private slots:
     void roomGroupWithSendersMatchesRoom();
     void privateChannelSkipsRoomsOfTheSender();
+    void roomConversationIsMadeAsForARoomChannel();
 };
 
 void Ut_GroupMatch::roomGroupWithSendersMatchesRoom()
@@ -67,6 +69,20 @@ void Ut_GroupMatch::privateChannelSkipsRoomsOfTheSender()
     };
 
     QCOMPARE(findChannelGroup(groups, Recipient(Account, "id1"), false), 1);
+}
+
+// The account page opens a group before anyone wrote there: its conversation
+// is made as a room channel's, so that the room channel finds it later.
+void Ut_GroupMatch::roomConversationIsMadeAsForARoomChannel()
+{
+    Group room = roomConversation(Account, "chat5", "Choir");
+
+    QCOMPARE(room.localUid(), Account);
+    QCOMPARE(room.recipients().value(0).remoteUid(), QString("chat5"));
+    QCOMPARE(room.chatType(), Group::ChatTypeRoom);
+    QCOMPARE(room.chatName(), QString("Choir"));
+    room.setId(7); // as stored
+    QCOMPARE(findChannelGroup(QList<Group>() << room, Recipient(Account, "chat5"), true), 0);
 }
 
 QTEST_GUILESS_MAIN(Ut_GroupMatch)

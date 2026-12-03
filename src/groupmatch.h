@@ -32,6 +32,11 @@ int findChannelGroup(const QList<CommHistory::Group> &groups,
                      const CommHistory::Recipient &target,
                      bool room);
 
+// The conversation of a room before anyone wrote there, as a room channel
+// would make it, so that the channel finds it (findChannelGroup) later.
+CommHistory::Group roomConversation(const QString &localUid, const QString &room,
+                                    const QString &title);
+
 } // namespace RTComLogger
 
 #endif

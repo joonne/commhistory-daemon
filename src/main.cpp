@@ -43,6 +43,7 @@
 #include "mmshandler_adaptor.h"
 #include "smartmessaging.h"
 #include "readannouncer.h"
+#include "historyservice.h"
 #include "debug.h"
 
 Q_LOGGING_CATEGORY(lcCommhistoryd, "commhistoryd", QtWarningMsg)
@@ -156,6 +157,8 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     new MmsHandlerAdaptor(new MmsHandler(&app));
     // Connection managers send read receipts when the user read a chat.
     new RTComLogger::ReadAnnouncer(&app);
+    // Account pages open groups before anyone wrote there.
+    new RTComLogger::HistoryService(&app);
     new SmartMessaging(&app);
     new FsCleanup(&app);
 
