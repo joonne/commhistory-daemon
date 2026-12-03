@@ -10,6 +10,10 @@
 
 #include "readannouncer.h"
 #include "readannouncement.h"
+#include "notificationmanager.h"
+
+#include <CommHistory/databaseio.h>
+#include <CommHistory/eventmodel.h>
 
 #include <CommHistory/ConversationModel>
 #include <CommHistory/updateslistener.h>
@@ -26,6 +30,49 @@ ReadAnnouncer::ReadAnnouncer(QObject *parent)
     auto *updates = new CommHistory::UpdatesListener(this);
     connect(updates, &CommHistory::UpdatesListener::groupsUpdatedFull,
             this, &ReadAnnouncer::onGroupsUpdatedFull);
+    QDBusConnection::sessionBus().connect(
+        QString(), QStringLiteral("/io/github/sailfish_telepathy/Haze"),
+        QStringLiteral("io.github.sailfish_telepathy.Haze.Read"), QStringLiteral("ReadElsewhere"),
+        this, SLOT(onReadElsewhere(QString)));
+}
+
+void ReadAnnouncer::onReadElsewhere(const QString &token)
+{
+    CommHistory::Event lastRead;
+    if (!CommHistory::DatabaseIO::instance()->getEventByMessageToken(token, lastRead)
+        || !lastRead.isValid() || lastRead.type() != CommHistory::Event::IMEvent)
+        return;
+    CommHistory::ConversationModel model;
+    model.setQueryMode(CommHistory::EventModel::SyncQuery);
+    model.setResolveContacts(CommHistory::EventModel::DoNotResolve);
+    model.setLimit(200);
+    if (!model.getEvents(lastRead.groupId()))
+        return;
+    QList<CommHistory::Event> events;
+    for (int row = 0; row < model.rowCount(); ++row)
+        events << model.event(row);
+    const QList<int> ids = readUpTo(events, lastRead);
+    if (ids.isEmpty())
+        return;
+
+    QList<CommHistory::Event> read;
+    bool unreadLeft = false;
+    for (CommHistory::Event event : events) {
+        if (ids.contains(event.id())) {
+            event.setIsRead(true);
+            read << event;
+        } else if (event.direction() == CommHistory::Event::Inbound && !event.isRead()) {
+            unreadLeft = true;
+        }
+    }
+    CommHistory::EventModel changes;
+    if (!changes.modifyEvents(read))
+        return;
+    CommHistory::Group group;
+    if (!unreadLeft && CommHistory::DatabaseIO::instance()->getGroup(lastRead.groupId(), group)
+        && !group.recipients().isEmpty())
+        NotificationManager::instance()->removeConversationNotifications(
+            group.recipients().value(0), group.chatType());
 }
 
 void ReadAnnouncer::onGroupsUpdatedFull(const QList<CommHistory::Group> &groups)

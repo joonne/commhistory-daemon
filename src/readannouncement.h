@@ -27,6 +27,10 @@ bool announcesRead(const CommHistory::Group &group);
 // which names the read state to the sender; empty when there is none.
 QString latestReadToken(const QList<CommHistory::Event> &events);
 
+// The IDs of the unread received messages among the conversation's events
+// up to and including the one read on another device.
+QList<int> readUpTo(const QList<CommHistory::Event> &events, const CommHistory::Event &lastRead);
+
 } // namespace RTComLogger
 
 #endif

@@ -66,6 +66,10 @@ class NotificationManager : public QObject
     Q_OBJECT
 
 public:
+    // Removes the notifications of the conversation with this recipient, as
+    // when the user read it, e.g. on another device.
+    void removeConversationNotifications(const CommHistory::Recipient &recipient,
+                                         CommHistory::Group::ChatType chatType);
     typedef CommHistory::RecipientList RecipientList;
 
     /*!
@@ -148,8 +152,6 @@ private:
     void resolveNotification(PersonalNotification *notification);
     void addNotification(PersonalNotification *notification);
 
-    void removeConversationNotifications(const CommHistory::Recipient &recipient,
-                                         CommHistory::Group::ChatType chatType);
 
     void syncNotifications();
     int pendingEventCount();

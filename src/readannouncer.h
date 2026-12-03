@@ -22,7 +22,9 @@ namespace RTComLogger {
 // Tells instant messaging connection managers when the user has read a
 // conversation, so that they can tell the sender: the D-Bus signal
 // io.github.sailfish_telepathy.History.ConversationRead(localUid, remoteUid,
-// token of the latest received message) on the session bus.
+// token of the latest received message) on the session bus. Also the other
+// way: a chat read on another device (telepathy-haze's ReadElsewhere) is
+// marked read here.
 class ReadAnnouncer : public QObject
 {
     Q_OBJECT
@@ -32,6 +34,9 @@ public:
 
 private Q_SLOTS:
     void onGroupsUpdatedFull(const QList<CommHistory::Group> &groups);
+    // telepathy-haze: the user read the chat on another device up to the
+    // message with this token.
+    void onReadElsewhere(const QString &token);
 
 private:
     // The token last announced, by conversation.

@@ -15,6 +15,7 @@
 using namespace CommHistory;
 using RTComLogger::announcesRead;
 using RTComLogger::latestReadToken;
+using RTComLogger::readUpTo;
 
 namespace {
 
@@ -72,6 +73,20 @@ private slots:
 
         QCOMPARE(latestReadToken(events), QStringLiteral("42:2"));
         QCOMPARE(latestReadToken(QList<Event>()), QString());
+    }
+
+    // Read on another device up to a message: it and the unread received
+    // messages before it are read; later ones and our own stay as they are.
+    void readElsewhereMarksReceivedMessagesUpToIt()
+    {
+        QList<Event> events = QList<Event>()
+            << message(1, Event::Inbound, QStringLiteral("42:1"), 1000)
+            << message(2, Event::Inbound, QStringLiteral("42:2"), 2000)
+            << message(3, Event::Outbound, QStringLiteral("42:3"), 2500)
+            << message(4, Event::Inbound, QStringLiteral("42:4"), 3000);
+        events[0].setIsRead(true);
+
+        QCOMPARE(readUpTo(events, events.at(1)), QList<int>() << 2);
     }
 
     // SMS has its own read reports; MMS read reports are handled elsewhere.

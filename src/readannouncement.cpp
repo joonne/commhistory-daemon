@@ -33,4 +33,15 @@ QString latestReadToken(const QList<CommHistory::Event> &events)
     return latest ? latest->messageToken() : QString();
 }
 
+QList<int> readUpTo(const QList<CommHistory::Event> &events, const CommHistory::Event &lastRead)
+{
+    QList<int> ids;
+    for (const CommHistory::Event &event : events) {
+        if (event.direction() == CommHistory::Event::Inbound && !event.isRead()
+            && event.startTime() <= lastRead.startTime())
+            ids << event.id();
+    }
+    return ids;
+}
+
 } // namespace RTComLogger
