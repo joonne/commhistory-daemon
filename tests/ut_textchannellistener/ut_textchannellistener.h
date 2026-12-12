@@ -55,6 +55,7 @@ private Q_SLOTS:
     void voicemail();
     void receiveVCard();
     void groups();
+    void groupAddedElsewhere();
     void receivingFromSelf();
     void supersedes();
 

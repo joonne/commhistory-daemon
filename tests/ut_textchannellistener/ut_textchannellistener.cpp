@@ -40,6 +40,7 @@
 
 #include "TpExtensions/cli-connection.h" // stored messages if
 
+#include <CommHistory/DatabaseIO>
 #include <CommHistory/GroupModel>
 #include <CommHistory/SingleEventModel>
 
@@ -946,6 +947,61 @@ void Ut_TextChannelListener::groups()
     }
 
     QVERIFY(firstGroup != tcl.m_Group.id());
+}
+
+/*
+ * Another process (a connection manager or an account page) can add the
+ * channel's conversation just before its first message; the listener's group
+ * model hears of it only later, over D-Bus. The message goes to that
+ * conversation, not a second one.
+ */
+void Ut_TextChannelListener::groupAddedElsewhere()
+{
+    // A number no other test writes to: there is no conversation with it yet.
+    const QString number = QStringLiteral("+3584570000001");
+
+    Tp::ConnectionPtr conn(new Tp::Connection());
+    conn->ut_setIsReady(true);
+    Tp::AccountPtr acc(new Tp::Account(conn, SMS_ACCOUNT_PATH));
+    acc->ut_setProtocolName("tel");
+    Tp::ChannelPtr ch(new Tp::TextChannel(SMS_CHANNEL_PATH));
+    ch->ut_setIsRequested(false);
+    ch->ut_setTargetHandleType(Tp::HandleTypeContact);
+    ch->ut_setTargetHandle(TARGET_HANDLE);
+    QVariantMap immProp;
+    immProp.insert(TELEPATHY_INTERFACE_CHANNEL ".TargetID", number);
+    ch->ut_setImmutableProperties(immProp);
+    ch->ut_setConnection(conn);
+    Tp::MethodInvocationContextPtr<> ctx(new Tp::MethodInvocationContext<>());
+    TextChannelListener tcl(acc, ch, ctx);
+    waitInvocationContext(ctx, 5000);
+    QVERIFY(!tcl.m_Group.isValid());
+
+    // Written straight to the database: no model hears of it.
+    CommHistory::Group elsewhere;
+    elsewhere.setLocalUid(SMS_ACCOUNT_PATH);
+    elsewhere.setRecipients(CommHistory::Recipient(SMS_ACCOUNT_PATH, number));
+    elsewhere.setChatType(CommHistory::Group::ChatTypeP2P);
+    QVERIFY(CommHistory::DatabaseIO::instance()->addGroup(elsewhere));
+
+    Tp::ReceivedMessage msg(Tp::MessagePartList() << Tp::MessagePart() << Tp::MessagePart());
+    addMsgHeader(msg, 0, "pending-message-id", pendingMessageId++);
+    addMsgHeader(msg, 0, "received", QDateTime::currentDateTime().toTime_t());
+    addMsgHeader(msg, 0, "message-type", (uint)Tp::ChannelTextMessageTypeNormal);
+    addMsgHeader(msg, 1, "content-type", "text/plain");
+    addMsgHeader(msg, 1, "content", RECEIVED_MESSAGE);
+    Tp::ContactPtr sender(new Tp::Contact());
+    sender->ut_setHandle(22);
+    sender->ut_setId(number);
+    msg.ut_setSender(sender);
+    QSignalSpy eventCommitted(&tcl.eventModel(), SIGNAL(eventsCommitted(const QList<CommHistory::Event>&, bool)));
+    Tp::TextChannelPtr::dynamicCast(ch)->ut_receiveMessage(msg);
+    QVERIFY(waitSignal(eventCommitted, 5000));
+
+    QCOMPARE(tcl.m_Group.id(), elsewhere.id());
+    QList<CommHistory::Group> groups;
+    QVERIFY(CommHistory::DatabaseIO::instance()->getGroups(SMS_ACCOUNT_PATH, number, groups));
+    QCOMPARE(groups.size(), 1);
 }
 
 /*

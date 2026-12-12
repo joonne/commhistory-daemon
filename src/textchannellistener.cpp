@@ -419,7 +419,18 @@ int TextChannelListener::groupId()
                     group.setChatName(m_GroupChatName);
             }
 
-            if (!m_GroupModel->addGroup(group)) {
+            // Another process may have added it moments ago, before our
+            // group model heard of it over D-Bus: the database knows.
+            QList<CommHistory::Group> stored;
+            const int known = CommHistory::DatabaseIO::instance()->getGroups(
+                                  group.localUid(), targetId(), stored)
+                ? findChannelGroup(stored, group.recipients().value(0),
+                                   group.chatType() == CommHistory::Group::ChatTypeRoom)
+                : -1;
+            if (known >= 0) {
+                m_Group = stored.at(known);
+                qCDebug(lcCommhistoryd) << Q_FUNC_INFO << "found stored group:" << m_Group.id();
+            } else if (!m_GroupModel->addGroup(group)) {
                 qCritical() << Q_FUNC_INFO << "error adding group";
             } else {
                 m_Group = group;
