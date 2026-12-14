@@ -26,6 +26,7 @@ TEMPLATE = subdirs
 SUBDIRS = ut_groupmatch \
           ut_readannouncement \
           ut_supersede \
+          ut_sendernickname \
           ut_notificationmanager \
           ut_textchannellistener \
           ut_messagereviver

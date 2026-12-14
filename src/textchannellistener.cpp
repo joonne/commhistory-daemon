@@ -65,6 +65,7 @@
 #include "textchannellistener.h"
 #include "groupmatch.h"
 #include "supersede.h"
+#include "sendernickname.h"
 #include "notificationmanager.h"
 #include "locstrings.h"
 #include "constants.h"
@@ -98,6 +99,7 @@
 
 // message editing support
 #define SUPERSEDES_TOKEN    QLatin1String("supersedes")
+#define SENDER_NICKNAME     QLatin1String("sender-nickname")
 
 #define PROTOCOL_TEL QLatin1String("tel")
 
@@ -1258,6 +1260,7 @@ void TextChannelListener::handleReceivedMessage(const Tp::ReceivedMessage &messa
              << m_Account->objectPath() << messageText;
 
     fillEventFromMessage(message, event);
+    event = withSenderNickname(event, partValue<QString>(message.header(), SENDER_NICKNAME));
     event.setRecipients(Recipient(m_Account->objectPath(), remoteId));
 
     if (fromSelf) {

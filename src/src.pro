@@ -56,6 +56,7 @@ HEADERS += logger.h \
            readannouncement.h \
            readannouncer.h \
            supersede.h \
+           sendernickname.h \
            historyservice.h \
            loggerclientobserver.h \
            notificationmanager.h \
@@ -85,6 +86,7 @@ SOURCES += main.cpp \
            readannouncement.cpp \
            readannouncer.cpp \
            supersede.cpp \
+           sendernickname.cpp \
            historyservice.cpp \
            loggerclientobserver.cpp \
            notificationmanager.cpp \
