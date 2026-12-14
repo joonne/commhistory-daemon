@@ -700,10 +700,8 @@ void TextChannelListener::handleMessages()
                     CommHistory::Event originalEvent;
                     getEventForToken(supersedes, QString(), m_Group.id(), originalEvent);
                     if (!originalEvent.isValid()) {
-                        // handle as a new message
-                        // use original's message token to be able to handle updates
-                        // for this message
-                        event.setMessageToken(supersedes);
+                        // handle as a new message standing in for the original
+                        event = editStandingIn(event, supersedes);
                         addEvents << event;
                         addMessages << message;
                         if (!silent) {

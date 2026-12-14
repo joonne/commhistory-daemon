@@ -15,6 +15,7 @@
 using namespace CommHistory;
 using RTComLogger::superseded;
 using RTComLogger::removableByToken;
+using RTComLogger::editStandingIn;
 
 namespace {
 
@@ -58,6 +59,28 @@ private slots:
         QCOMPARE(replaced.freeText(), QStringLiteral("new"));
         QCOMPARE(replaced.startTime().toMSecsSinceEpoch(), qint64(5000));
         QVERIFY(!replaced.isRead());
+    }
+
+    // A superseding message is an edit (Telepathy's "supersedes"): views can
+    // tell the message was edited.
+    void aSupersededMessageIsMarkedEdited()
+    {
+        const Event edited = superseded(message(QStringLiteral("See you at six"), 1000, true),
+                                        message(QStringLiteral("See you at seven"), 5000, false),
+                                        true);
+
+        QCOMPARE(edited.extraProperty(QStringLiteral("edited")), QVariant(true));
+    }
+
+    // An edit whose original is not in the history stands in for it: it takes
+    // the original's token, for later edits, and is marked edited.
+    void anEditWithoutItsOriginalStandsInForIt()
+    {
+        const Event edit = editStandingIn(message(QStringLiteral("See you at seven"), 5000, false),
+                                          QStringLiteral("original-token"));
+
+        QCOMPARE(edit.messageToken(), QStringLiteral("original-token"));
+        QCOMPARE(edit.extraProperty(QStringLiteral("edited")), QVariant(true));
     }
 
     // A message deleted for everyone goes from the history; only instant
