@@ -53,6 +53,7 @@ namespace Tp {
 namespace RTComLogger
 {
 
+
 /*!
  * \class TextChannelListener
  * \brief class responsible for listening and logging activity on a text channel
@@ -160,6 +161,10 @@ private:
     bool getEventForToken(const QString &token, const QString &mmsId,
                           int groupId, CommHistory::Event &event);
     bool getEventById(int eventId, CommHistory::Event &event);
+    // The message with this token as a pass over received messages leaves
+    // it so far: changed earlier in the pass, or else as stored.
+    CommHistory::Event latestForToken(const QString &token,
+                                      const QHash<int, QList<CommHistory::Event> > &modifyEvents);
 
     void saveMessage(CommHistory::Event &event);
     virtual void finishedWithError(const QString& errorName, const QString& errorMessage);

@@ -1207,4 +1207,143 @@ void Ut_TextChannelListener::supersedes()
     QCOMPARE(nm->postedNotifications.last().chatType, CommHistory::Group::ChatTypeP2P);
 }
 
+// A reaction is kept on the message it reacts to (the "reactions" extra
+// property) and told of by its own silent line; taking it away changes the
+// message and adds no line.
+void Ut_TextChannelListener::reactions()
+{
+    NotificationManager *nm = NotificationManager::instance();
+    QVERIFY(nm);
+    nm->postedNotifications.clear();
+
+    Tp::ConnectionPtr conn(new Tp::Connection());
+    conn->ut_setIsReady(true);
+    Tp::AccountPtr acc(new Tp::Account(conn, IM_ACCOUNT_PATH));
+    Tp::ChannelPtr ch(new Tp::TextChannel(IM_CHANNEL_PATH));
+    ch->ut_setIsRequested(false);
+    ch->ut_setTargetHandleType(Tp::HandleTypeContact);
+    ch->ut_setTargetHandle(TARGET_HANDLE);
+    QVariantMap immProp;
+    immProp.insert(TELEPATHY_INTERFACE_CHANNEL ".TargetID", IM_USERNAME);
+    ch->ut_setImmutableProperties(immProp);
+    ch->ut_setConnection(conn);
+
+    Tp::MethodInvocationContextPtr<> ctx(new Tp::MethodInvocationContext<>());
+    TextChannelListener tcl(acc, ch, ctx);
+    waitInvocationContext(ctx, 5000);
+    QVERIFY(ctx->isFinished());
+    QVERIFY(!ctx->isError());
+
+    Tp::ContactPtr sender(new Tp::Contact());
+    sender->ut_setHandle(22);
+    sender->ut_setId(IM_USERNAME);
+    QSignalSpy eventCommitted(&tcl.eventModel(), SIGNAL(eventsCommitted(const QList<CommHistory::Event>&, bool)));
+
+    auto receive = [&](const QString &text, const QVariantMap &headers) {
+        Tp::MessagePartList parts{Tp::MessagePart()};
+        if (!text.isEmpty())
+            parts << Tp::MessagePart();
+        Tp::ReceivedMessage msg(parts);
+        addMsgHeader(msg, 0, "pending-message-id", pendingMessageId++);
+        addMsgHeader(msg, 0, "received", QDateTime::currentDateTime().toTime_t());
+        addMsgHeader(msg, 0, "message-type", (uint)Tp::ChannelTextMessageTypeNormal);
+        addMsgHeader(msg, 0, "message-token", QUuid::createUuid().toString());
+        for (auto i = headers.constBegin(); i != headers.constEnd(); ++i)
+            addMsgHeader(msg, 0, i.key().toLatin1().constData(), i.value());
+        if (!text.isEmpty()) {
+            addMsgHeader(msg, 1, "content-type", "text/plain");
+            addMsgHeader(msg, 1, "content", text);
+        }
+        msg.ut_setSender(sender);
+        eventCommitted.clear();
+        Tp::TextChannelPtr::dynamicCast(ch)->ut_receiveMessage(msg);
+        return waitSignal(eventCommitted, 5000);
+    };
+
+    const QString token = QUuid::createUuid().toString();
+    QVERIFY(receive(QStringLiteral("Lunch?"), {{QStringLiteral("message-token"), token}}));
+    const int target = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true).lastEventId();
+
+    QVERIFY(receive(QStringLiteral("Reacted 👍"), {{QStringLiteral("silent"), true},
+                                                 {QStringLiteral("x-reaction-to"), token},
+                                                 {QStringLiteral("x-reaction"), QStringLiteral("👍")}}));
+    QTRY_COMPARE(fetchEvent(target).extraProperty(QStringLiteral("reactions")).toString(),
+                 QStringLiteral("{\"%1\":\"👍\"}").arg(IM_USERNAME));
+    CommHistory::Group g = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true);
+    QVERIFY(g.lastEventId() != target);
+    QCOMPARE(fetchEvent(g.lastEventId()).freeText(), QStringLiteral("Reacted 👍"));
+    const int line = g.lastEventId();
+
+    QVERIFY(receive(QString(), {{QStringLiteral("silent"), true},
+                                {QStringLiteral("x-reaction-to"), token},
+                                {QStringLiteral("x-reaction"), QString()}}));
+    QTRY_VERIFY(!fetchEvent(target).extraProperties().contains(QStringLiteral("reactions")));
+    QCOMPARE(fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true).lastEventId(), line);
+}
+
+// Messages already waiting on a channel are handled in one pass: an edit and
+// reactions to the same message there all stay on it.
+void Ut_TextChannelListener::reactionsInOnePass()
+{
+    Tp::ConnectionPtr conn(new Tp::Connection());
+    conn->ut_setIsReady(true);
+    Tp::AccountPtr acc(new Tp::Account(conn, IM_ACCOUNT_PATH));
+    Tp::ContactPtr sender(new Tp::Contact());
+    sender->ut_setHandle(22);
+    sender->ut_setId(IM_USERNAME);
+
+    auto channel = [&]() {
+        Tp::ChannelPtr ch(new Tp::TextChannel(IM_CHANNEL_PATH));
+        ch->ut_setIsRequested(false);
+        ch->ut_setTargetHandleType(Tp::HandleTypeContact);
+        ch->ut_setTargetHandle(TARGET_HANDLE);
+        QVariantMap immProp;
+        immProp.insert(TELEPATHY_INTERFACE_CHANNEL ".TargetID", IM_USERNAME);
+        ch->ut_setImmutableProperties(immProp);
+        ch->ut_setConnection(conn);
+        return ch;
+    };
+    auto queue = [&](Tp::ChannelPtr ch, const QString &text, const QVariantMap &headers) {
+        Tp::ReceivedMessage msg(Tp::MessagePartList{Tp::MessagePart(), Tp::MessagePart()});
+        addMsgHeader(msg, 0, "pending-message-id", pendingMessageId++);
+        addMsgHeader(msg, 0, "received", QDateTime::currentDateTime().toTime_t());
+        addMsgHeader(msg, 0, "message-type", (uint)Tp::ChannelTextMessageTypeNormal);
+        addMsgHeader(msg, 0, "message-token", QUuid::createUuid().toString());
+        for (auto i = headers.constBegin(); i != headers.constEnd(); ++i)
+            addMsgHeader(msg, 0, i.key().toLatin1().constData(), i.value());
+        addMsgHeader(msg, 1, "content-type", "text/plain");
+        addMsgHeader(msg, 1, "content", text);
+        msg.ut_setSender(sender);
+        Tp::TextChannelPtr::dynamicCast(ch)->ut_receiveMessage(msg);
+    };
+
+    const QString token = QUuid::createUuid().toString();
+    {
+        Tp::ChannelPtr ch = channel();
+        Tp::MethodInvocationContextPtr<> ctx(new Tp::MethodInvocationContext<>());
+        TextChannelListener tcl(acc, ch, ctx);
+        waitInvocationContext(ctx, 5000);
+        QSignalSpy committed(&tcl.eventModel(), SIGNAL(eventsCommitted(const QList<CommHistory::Event>&, bool)));
+        queue(ch, QStringLiteral("Lunch?"), {{QStringLiteral("message-token"), token}});
+        QVERIFY(waitSignal(committed, 5000));
+    }
+    const int target = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true).lastEventId();
+
+    Tp::ChannelPtr ch = channel();
+    queue(ch, QStringLiteral("Lunch at 12?"), {{QStringLiteral("silent"), true},
+                                              {QStringLiteral("supersedes"), token}});
+    queue(ch, QStringLiteral("Reacted 👍"), {{QStringLiteral("silent"), true},
+                                            {QStringLiteral("x-reaction-to"), token},
+                                            {QStringLiteral("x-reaction"), QStringLiteral("👍")}});
+    queue(ch, QStringLiteral("Lunch at 1?"), {{QStringLiteral("silent"), true},
+                                             {QStringLiteral("supersedes"), token}});
+    Tp::MethodInvocationContextPtr<> ctx(new Tp::MethodInvocationContext<>());
+    TextChannelListener tcl(acc, ch, ctx);
+    waitInvocationContext(ctx, 5000);
+
+    QTRY_COMPARE(fetchEvent(target).extraProperty(QStringLiteral("reactions")).toString(),
+                 QStringLiteral("{\"%1\":\"👍\"}").arg(IM_USERNAME));
+    QCOMPARE(fetchEvent(target).freeText(), QStringLiteral("Lunch at 1?"));
+}
+
 QTEST_MAIN(Ut_TextChannelListener)

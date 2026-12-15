@@ -66,6 +66,7 @@
 #include "textchannellistener.h"
 #include "groupmatch.h"
 #include "supersede.h"
+#include "reactions.h"
 #include "sendernickname.h"
 #include "attachments.h"
 #include "notificationmanager.h"
@@ -195,6 +196,19 @@ uint mailboxUnreadCount(const Tp::MessagePart &header)
 QString supersedesToken(const Tp::MessagePart &header)
 {
     return partValue<QString>(header, SUPERSEDES_TOKEN);
+}
+
+// Puts an event among those to modify, in place of an earlier change to it
+void toModify(QHash<int, QList<CommHistory::Event> > &modifyEvents, const CommHistory::Event &event)
+{
+    QList<CommHistory::Event> &changed = modifyEvents[event.groupId()];
+    for (CommHistory::Event &earlier : changed) {
+        if (earlier.id() == event.id()) {
+            earlier = event;
+            return;
+        }
+    }
+    changed << event;
 }
 
 uint pendingId(const Tp::ReceivedMessage &message)
@@ -699,10 +713,30 @@ void TextChannelListener::handleMessages()
             } else {
                 QString supersedes = supersedesToken(message.header());
                 bool silent = message.isSilent();
+                const Reaction reaction = reactionOf(message.header());
+
+                if (!reaction.target.isEmpty()) {
+                    // kept on the message reacted to
+                    CommHistory::Event target = latestForToken(reaction.target, modifyEvents);
+                    if (target.isValid()) {
+                        target = reactedTo(target, event.recipients().value(0).remoteUid(),
+                                           reaction.emoji);
+                        toModify(modifyEvents, target);
+                    }
+                    if (reaction.emoji.isEmpty()) {
+                        // taking a reaction away adds no line
+                        if (target.isValid()) {
+                            modifyMessages[target.groupId()] << message;
+                            modifyTokens[target.groupId()].insertMulti(target.id(), message.messageToken());
+                        } else {
+                            processedMessages << message;
+                        }
+                        break;
+                    }
+                }
 
                 if (!supersedes.isEmpty()) {
-                    CommHistory::Event originalEvent;
-                    getEventForToken(supersedes, QString(), m_Group.id(), originalEvent);
+                    CommHistory::Event originalEvent = latestForToken(supersedes, modifyEvents);
                     if (!originalEvent.isValid()) {
                         // handle as a new message standing in for the original
                         event = editStandingIn(event, supersedes);
@@ -715,7 +749,7 @@ void TextChannelListener::handleMessages()
                         //update message: a silent one is an edit in place
                         originalEvent = superseded(originalEvent, event, silent);
 
-                        modifyEvents[event.groupId()] << originalEvent;
+                        toModify(modifyEvents, originalEvent);
                         modifyMessages[event.groupId()] << message;
                         modifyTokens[event.groupId()].insertMulti(originalEvent.id(),originalEvent.messageToken());
 
@@ -840,6 +874,18 @@ void TextChannelListener::handleMessages()
     foreach (Tp::ReceivedMessage message, processedMessages) {
         m_messageQueue.removeOne(message);
     }
+}
+
+CommHistory::Event TextChannelListener::latestForToken(
+    const QString &token, const QHash<int, QList<CommHistory::Event> > &modifyEvents)
+{
+    for (const CommHistory::Event &event : modifyEvents.value(m_Group.id())) {
+        if (event.messageToken() == token)
+            return event;
+    }
+    CommHistory::Event stored;
+    getEventForToken(token, QString(), m_Group.id(), stored);
+    return stored;
 }
 
 CommHistory::ConversationModel& TextChannelListener::conversationModel()

@@ -43,6 +43,7 @@ PKGCONFIG += mlocale5
 TEST_SOURCES += $$COMMHISTORYDSRCDIR/textchannellistener.cpp \
                 $$COMMHISTORYDSRCDIR/groupmatch.cpp \
                 $$COMMHISTORYDSRCDIR/supersede.cpp \
+                $$COMMHISTORYDSRCDIR/reactions.cpp \
                 $$COMMHISTORYDSRCDIR/sendernickname.cpp \
                 $$COMMHISTORYDSRCDIR/attachments.cpp \
                 $$COMMHISTORYDSRCDIR/channellistener.cpp
@@ -50,6 +51,7 @@ TEST_SOURCES += $$COMMHISTORYDSRCDIR/textchannellistener.cpp \
 TEST_HEADERS += $$COMMHISTORYDSRCDIR/textchannellistener.h \
                 $$COMMHISTORYDSRCDIR/groupmatch.h \
                 $$COMMHISTORYDSRCDIR/supersede.h \
+                $$COMMHISTORYDSRCDIR/reactions.h \
                 $$COMMHISTORYDSRCDIR/sendernickname.h \
                 $$COMMHISTORYDSRCDIR/attachments.h \
                 $$COMMHISTORYDSRCDIR/channellistener.h

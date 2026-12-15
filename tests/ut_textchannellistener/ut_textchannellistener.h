@@ -58,6 +58,8 @@ private Q_SLOTS:
     void groupAddedElsewhere();
     void receivingFromSelf();
     void supersedes();
+    void reactions();
+    void reactionsInOnePass();
 
 private:
     CommHistory::Group fetchGroup(const QString &localUid, const QString &remoteUid, bool wait);

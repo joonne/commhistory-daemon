@@ -56,6 +56,7 @@ HEADERS += logger.h \
            readannouncement.h \
            readannouncer.h \
            supersede.h \
+           reactions.h \
            sendernickname.h \
            attachments.h \
            historyservice.h \
@@ -87,6 +88,7 @@ SOURCES += main.cpp \
            readannouncement.cpp \
            readannouncer.cpp \
            supersede.cpp \
+           reactions.cpp \
            sendernickname.cpp \
            attachments.cpp \
            historyservice.cpp \

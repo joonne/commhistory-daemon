@@ -28,6 +28,7 @@ SUBDIRS = ut_groupmatch \
           ut_supersede \
           ut_sendernickname \
           ut_attachments \
+          ut_reactions \
           ut_notificationmanager \
           ut_textchannellistener \
           ut_messagereviver
