@@ -39,6 +39,7 @@
 #include <CommHistory/SingleEventModel>
 #include <CommHistory/DatabaseIO>
 #include <CommHistory/ConversationModel>
+#include <CommHistory/commhistorydatabasepath.h>
 
 // Telepathy
 #include <TelepathyQt/TextChannel>
@@ -66,6 +67,7 @@
 #include "groupmatch.h"
 #include "supersede.h"
 #include "sendernickname.h"
+#include "attachments.h"
 #include "notificationmanager.h"
 #include "locstrings.h"
 #include "constants.h"
@@ -596,6 +598,8 @@ void TextChannelListener::handleMessages()
 {
     QList<CommHistory::Event> scrollbackEvents;
     QList<CommHistory::Event> addEvents;
+    // the files sent with added events, by their place in addEvents
+    QHash<int, QList<Attachment> > addAttachments;
     QHash<int, QList<CommHistory::Event> > modifyEvents; // separate list for each group
     QList<Tp::ReceivedMessage> processedMessages;
     QList<Tp::ReceivedMessage> addMessages;
@@ -723,6 +727,9 @@ void TextChannelListener::handleMessages()
                     if (message.isScrollback()) {
                         scrollbackEvents << event;
                     } else {
+                        const QList<Attachment> attachments = attachmentsOf(message.parts());
+                        if (!attachments.isEmpty())
+                            addAttachments.insert(addEvents.size(), attachments);
                         addEvents << event;
                     }
                     addMessages << message;
@@ -799,6 +806,14 @@ void TextChannelListener::handleMessages()
             processedMessages << addMessages;
             foreach (CommHistory::Event e, addEvents)
                 m_EventTokens.insertMulti(e.id(), e.messageToken());
+            // a message's files are kept in its folder, which needs its ID
+            for (auto i = addAttachments.constBegin(); i != addAttachments.constEnd(); ++i) {
+                CommHistory::Event event = addEvents.at(i.key());
+                event.setMessageParts(storedAttachments(CommHistoryDatabasePath::dataDir(event.id()),
+                                                        i.value()));
+                if (!eventModel().modifyEvent(event))
+                    qWarning() << "Keeping the files of event" << event.id() << "failed";
+            }
         } else {
             qWarning() << "Adding events failed";
         }
