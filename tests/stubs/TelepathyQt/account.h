@@ -31,10 +31,12 @@ public:
     QString protocol() const;
     QString protocolName() const;
     ConnectionPtr connection() const;
+    QString normalizedName() const;
 
 public: // stubs
     void ut_setProtocolName( const QString& newUID );
     void ut_setProtocol( const QString& newProtocol );
+    void ut_setNormalizedName(const QString &name);
 
 private:
     struct Private;

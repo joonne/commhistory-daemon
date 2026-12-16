@@ -16,6 +16,7 @@ struct Account::Private
 {
     QString m_protocol;
     QString m_protocolName;
+    QString m_normalizedName;
     ConnectionPtr m_conn;
 };
 
@@ -54,6 +55,16 @@ void Account::ut_setProtocolName(const QString& protocolName)
 ConnectionPtr Account::connection() const
 {
     return mPriv->m_conn;
+}
+
+QString Account::normalizedName() const
+{
+    return mPriv->m_normalizedName;
+}
+
+void Account::ut_setNormalizedName(const QString &name)
+{
+    mPriv->m_normalizedName = name;
 }
 
 }

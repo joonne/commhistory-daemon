@@ -29,8 +29,9 @@ struct Reaction
 Reaction reactionOf(const Tp::MessagePart &header);
 
 // The message reacted to, with the reactor's emoji kept in its "reactions"
-// extra property: a JSON object of each reactor's remote ID and emoji. An
-// empty emoji takes the reactor's reaction away.
+// extra property: a JSON object of each reactor's remote ID (ours under the
+// account's own ID) and emoji. An empty emoji takes the reactor's reaction
+// away.
 CommHistory::Event reactedTo(CommHistory::Event target, const QString &reactor,
                              const QString &emoji);
 

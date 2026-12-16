@@ -716,15 +716,19 @@ void TextChannelListener::handleMessages()
                 const Reaction reaction = reactionOf(message.header());
 
                 if (!reaction.target.isEmpty()) {
-                    // kept on the message reacted to
+                    // kept on the message reacted to, ours (made on another
+                    // device) under the account's own ID
+                    const bool ours = event.direction() == CommHistory::Event::Outbound;
                     CommHistory::Event target = latestForToken(reaction.target, modifyEvents);
                     if (target.isValid()) {
-                        target = reactedTo(target, event.recipients().value(0).remoteUid(),
+                        target = reactedTo(target,
+                                           ours ? m_Account->normalizedName()
+                                                : event.recipients().value(0).remoteUid(),
                                            reaction.emoji);
                         toModify(modifyEvents, target);
                     }
-                    if (reaction.emoji.isEmpty()) {
-                        // taking a reaction away adds no line
+                    if (reaction.emoji.isEmpty() || ours) {
+                        // taking a reaction away, or our own, adds no line
                         if (target.isValid()) {
                             modifyMessages[target.groupId()] << message;
                             modifyTokens[target.groupId()].insertMulti(target.id(), message.messageToken());

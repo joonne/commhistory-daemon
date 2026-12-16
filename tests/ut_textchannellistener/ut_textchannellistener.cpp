@@ -1346,4 +1346,82 @@ void Ut_TextChannelListener::reactionsInOnePass()
     QCOMPARE(fetchEvent(target).freeText(), QStringLiteral("Lunch at 1?"));
 }
 
+// Our own reaction, made on another device, comes from the self handle: it is
+// kept under the account's own ID, beside the other person's, and adds no
+// line.
+void Ut_TextChannelListener::ownReactions()
+{
+    const uint selfHandle = 7;
+    const QString self = QStringLiteral("me@example.com");
+    Tp::ConnectionPtr conn(new Tp::Connection());
+    conn->ut_setIsReady(true);
+    conn->ut_setSelfHandle(selfHandle);
+    Tp::AccountPtr acc(new Tp::Account(conn, IM_ACCOUNT_PATH));
+    acc->ut_setNormalizedName(self);
+    Tp::ChannelPtr ch(new Tp::TextChannel(IM_CHANNEL_PATH));
+    ch->ut_setIsRequested(false);
+    ch->ut_setTargetHandleType(Tp::HandleTypeContact);
+    ch->ut_setTargetHandle(TARGET_HANDLE);
+    QVariantMap immProp;
+    immProp.insert(TELEPATHY_INTERFACE_CHANNEL ".TargetID", IM_USERNAME);
+    ch->ut_setImmutableProperties(immProp);
+    ch->ut_setConnection(conn);
+
+    Tp::MethodInvocationContextPtr<> ctx(new Tp::MethodInvocationContext<>());
+    TextChannelListener tcl(acc, ch, ctx);
+    waitInvocationContext(ctx, 5000);
+    QVERIFY(ctx->isFinished());
+    QVERIFY(!ctx->isError());
+
+    Tp::ContactPtr peer(new Tp::Contact());
+    peer->ut_setHandle(22);
+    peer->ut_setId(IM_USERNAME);
+    Tp::ContactPtr me(new Tp::Contact());
+    me->ut_setHandle(selfHandle);
+    me->ut_setId(self);
+    QSignalSpy eventCommitted(&tcl.eventModel(), SIGNAL(eventsCommitted(const QList<CommHistory::Event>&, bool)));
+
+    auto receive = [&](Tp::ContactPtr sender, const QString &text, const QVariantMap &headers) {
+        Tp::MessagePartList parts{Tp::MessagePart()};
+        if (!text.isEmpty())
+            parts << Tp::MessagePart();
+        Tp::ReceivedMessage msg(parts);
+        addMsgHeader(msg, 0, "pending-message-id", pendingMessageId++);
+        addMsgHeader(msg, 0, "received", QDateTime::currentDateTime().toTime_t());
+        addMsgHeader(msg, 0, "message-type", (uint)Tp::ChannelTextMessageTypeNormal);
+        addMsgHeader(msg, 0, "message-token", QUuid::createUuid().toString());
+        for (auto i = headers.constBegin(); i != headers.constEnd(); ++i)
+            addMsgHeader(msg, 0, i.key().toLatin1().constData(), i.value());
+        if (!text.isEmpty()) {
+            addMsgHeader(msg, 1, "content-type", "text/plain");
+            addMsgHeader(msg, 1, "content", text);
+        }
+        msg.ut_setSender(sender);
+        eventCommitted.clear();
+        Tp::TextChannelPtr::dynamicCast(ch)->ut_receiveMessage(msg);
+        return waitSignal(eventCommitted, 5000);
+    };
+    auto reaction = [](const QString &token, const QString &emoji) {
+        return QVariantMap{{QStringLiteral("silent"), true},
+                           {QStringLiteral("x-reaction-to"), token},
+                           {QStringLiteral("x-reaction"), emoji}};
+    };
+
+    const QString token = QUuid::createUuid().toString();
+    QVERIFY(receive(peer, QStringLiteral("Lunch?"), {{QStringLiteral("message-token"), token}}));
+    const int target = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true).lastEventId();
+    QVERIFY(receive(peer, QStringLiteral("Reacted 👍"), reaction(token, QStringLiteral("👍"))));
+    const int line = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true).lastEventId();
+
+    QVERIFY(receive(me, QStringLiteral("You reacted ❤"), reaction(token, QStringLiteral("❤"))));
+    QTRY_COMPARE(fetchEvent(target).extraProperty(QStringLiteral("reactions")).toString(),
+                 QStringLiteral("{\"%1\":\"👍\",\"%2\":\"❤\"}").arg(IM_USERNAME, self));
+    QCOMPARE(fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true).lastEventId(), line);
+
+    QVERIFY(receive(me, QString(), reaction(token, QString())));
+    QTRY_COMPARE(fetchEvent(target).extraProperty(QStringLiteral("reactions")).toString(),
+                 QStringLiteral("{\"%1\":\"👍\"}").arg(IM_USERNAME));
+    QCOMPARE(fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true).lastEventId(), line);
+}
+
 QTEST_MAIN(Ut_TextChannelListener)

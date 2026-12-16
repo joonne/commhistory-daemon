@@ -60,6 +60,7 @@ private Q_SLOTS:
     void supersedes();
     void reactions();
     void reactionsInOnePass();
+    void ownReactions();
 
 private:
     CommHistory::Group fetchGroup(const QString &localUid, const QString &remoteUid, bool wait);
