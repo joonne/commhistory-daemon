@@ -1274,7 +1274,7 @@ void Ut_TextChannelListener::reactions()
     QVERIFY(g.lastEventId() != target);
     // commhistoryd tells of the reaction itself, whatever the text brought
     QCOMPARE(fetchEvent(g.lastEventId()).freeText(),
-             txt_qtn_msg_reacted_to(QStringLiteral("👍"), QStringLiteral("Lunch?")));
+             txt_qtn_msg_reacted(QStringLiteral("👍")));
 
     // also when the reaction brings no text
     QVERIFY(receive(QString(), {{QStringLiteral("silent"), true},
@@ -1282,7 +1282,7 @@ void Ut_TextChannelListener::reactions()
                                 {QStringLiteral("x-reaction"), QStringLiteral("❤️")}}));
     g = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true);
     QCOMPARE(fetchEvent(g.lastEventId()).freeText(),
-             txt_qtn_msg_reacted_to(QStringLiteral("❤️"), QStringLiteral("Lunch?")));
+             txt_qtn_msg_reacted(QStringLiteral("❤️")));
     const int line = g.lastEventId();
 
     QVERIFY(receive(QString(), {{QStringLiteral("silent"), true},

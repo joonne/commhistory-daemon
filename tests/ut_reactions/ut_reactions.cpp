@@ -20,7 +20,6 @@ using RTComLogger::Reaction;
 using RTComLogger::reactedTo;
 using RTComLogger::reactionOf;
 using RTComLogger::reactionLine;
-using RTComLogger::quoteOf;
 using RTComLogger::addsLine;
 
 namespace {
@@ -97,26 +96,11 @@ private slots:
         QVERIFY(reactionOf(header({{QStringLiteral("message-token"), QStringLiteral("t2")}})).target.isEmpty());
     }
 
-    // A reaction's line quotes the start of its message, leaving out the
-    // lines quoting an earlier message.
-    void aQuoteIsTheStartOfTheMessage()
-    {
-        QCOMPARE(quoteOf(QStringLiteral("> earlier\nLunch   at noon?\nOr later")),
-                 QStringLiteral("Lunch at noon? Or later"));
-        QCOMPARE(quoteOf(QStringLiteral("A message much longer than thirty characters")),
-                 QStringLiteral("A message much longer than thi\u2026"));
-    }
-
-    // The line tells the emoji and quotes the message, or tells only the
-    // emoji when the message is not known.
+    // The line tells the emoji only: nothing of the message, which may
+    // disappear while the line stays.
     void aLineTellsOfTheReaction()
     {
-        Event target;
-        target.setId(1);
-        target.setFreeText(QStringLiteral("Lunch?"));
-        QCOMPARE(reactionLine(QStringLiteral("👍"), target),
-                 txt_qtn_msg_reacted_to(QStringLiteral("👍"), QStringLiteral("Lunch?")));
-        QCOMPARE(reactionLine(QStringLiteral("👍"), Event()), txt_qtn_msg_reacted(QStringLiteral("👍")));
+        QCOMPARE(reactionLine(QStringLiteral("👍")), txt_qtn_msg_reacted(QStringLiteral("👍")));
     }
 
     // A line tells of someone else's reaction, when lines are wanted; taking

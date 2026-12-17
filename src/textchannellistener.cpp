@@ -746,7 +746,7 @@ void TextChannelListener::handleMessages()
                     }
                     // told in our words, from the reaction kept, not in any
                     // text the connection manager sent with it
-                    event.setFreeText(reactionLine(reaction.emoji, target));
+                    event.setFreeText(reactionLine(reaction.emoji));
                 }
 
                 if (!supersedes.isEmpty()) {
