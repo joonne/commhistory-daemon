@@ -35,6 +35,10 @@ ReadAnnouncer::ReadAnnouncer(QObject *parent)
         QString(), QStringLiteral("/io/github/sailfish_telepathy/Haze"),
         QStringLiteral("io.github.sailfish_telepathy.Haze.Read"), QStringLiteral("ReadElsewhere"),
         this, SLOT(onReadElsewhere(QString)));
+    // Any connection manager, on any object path of its own.
+    QDBusConnection::sessionBus().connect(
+        QString(), QString(), QStringLiteral("io.github.sailfish_telepathy.Read"),
+        QStringLiteral("ReadElsewhere"), this, SLOT(onReadElsewhere(QString)));
     QDBusConnection::sessionBus().connect(
         QString(), QStringLiteral("/io/github/sailfish_telepathy/Haze"),
         QStringLiteral("io.github.sailfish_telepathy.Haze.History"), QStringLiteral("MessageDeleted"),
