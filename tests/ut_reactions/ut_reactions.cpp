@@ -9,6 +9,7 @@
 ******************************************************************************/
 
 #include "reactions.h"
+#include "locstrings.h"
 
 #include <QtTest>
 #include <QJsonDocument>
@@ -18,6 +19,9 @@ using namespace CommHistory;
 using RTComLogger::Reaction;
 using RTComLogger::reactedTo;
 using RTComLogger::reactionOf;
+using RTComLogger::reactionLine;
+using RTComLogger::quoteOf;
+using RTComLogger::addsLine;
 
 namespace {
 
@@ -91,6 +95,39 @@ private slots:
     void otherMessagesBringNoReaction()
     {
         QVERIFY(reactionOf(header({{QStringLiteral("message-token"), QStringLiteral("t2")}})).target.isEmpty());
+    }
+
+    // A reaction's line quotes the start of its message, leaving out the
+    // lines quoting an earlier message.
+    void aQuoteIsTheStartOfTheMessage()
+    {
+        QCOMPARE(quoteOf(QStringLiteral("> earlier\nLunch   at noon?\nOr later")),
+                 QStringLiteral("Lunch at noon? Or later"));
+        QCOMPARE(quoteOf(QStringLiteral("A message much longer than thirty characters")),
+                 QStringLiteral("A message much longer than thi\u2026"));
+    }
+
+    // The line tells the emoji and quotes the message, or tells only the
+    // emoji when the message is not known.
+    void aLineTellsOfTheReaction()
+    {
+        Event target;
+        target.setId(1);
+        target.setFreeText(QStringLiteral("Lunch?"));
+        QCOMPARE(reactionLine(QStringLiteral("👍"), target),
+                 txt_qtn_msg_reacted_to(QStringLiteral("👍"), QStringLiteral("Lunch?")));
+        QCOMPARE(reactionLine(QStringLiteral("👍"), Event()), txt_qtn_msg_reacted(QStringLiteral("👍")));
+    }
+
+    // A line tells of someone else's reaction, when lines are wanted; taking
+    // a reaction away, or our own, adds none.
+    void aLineTellsOfOthersReactionsWhenWanted()
+    {
+        const Reaction thumb{QStringLiteral("t1"), QStringLiteral("👍")};
+        QVERIFY(addsLine(thumb, false, true));
+        QVERIFY(!addsLine(thumb, false, false));
+        QVERIFY(!addsLine(thumb, true, true));
+        QVERIFY(!addsLine(Reaction{QStringLiteral("t1"), QString()}, false, true));
     }
 };
 

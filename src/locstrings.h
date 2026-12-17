@@ -53,6 +53,13 @@
 //% "Voicemail"
 #define txt_qtn_msg_voicemail_group qtTrId("qtn_msg_voicemail_group")
 
+//% "Reacted %1 to “%2”"
+//: A line in a chat telling of a reaction. %1 is the emoji, %2 the start of the message reacted to
+#define txt_qtn_msg_reacted_to(EMOJI, QUOTE) qtTrId("qtn_msg_reacted_to").arg(EMOJI, QUOTE)
+//% "Reacted %1"
+//: A line in a chat telling of a reaction to a message not kept. %1 is the emoji
+#define txt_qtn_msg_reacted(EMOJI) qtTrId("qtn_msg_reacted").arg(EMOJI)
+
 //% "Contact card"
 #define txt_qtn_msg_contact_card_label qtTrId("qtn_msg_contact_card_label")
 //% "%1 | %2"

@@ -9,6 +9,7 @@
 ******************************************************************************/
 
 #include "reactions.h"
+#include "locstrings.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -46,6 +47,27 @@ CommHistory::Event reactedTo(CommHistory::Event target, const QString &reactor,
         target.setExtraProperty(REACTIONS,
                                 QString::fromUtf8(QJsonDocument(reactions).toJson(QJsonDocument::Compact)));
     return target;
+}
+
+QString quoteOf(const QString &text)
+{
+    constexpr int Longest = 30;
+    QStringList lines = text.split(QLatin1Char('\n'));
+    while (!lines.isEmpty() && lines.first().startsWith(QLatin1String("> ")))
+        lines.removeFirst();
+    const QString line = lines.join(QLatin1Char(' ')).simplified();
+    return line.size() > Longest ? line.left(Longest) + QChar(0x2026) : line;
+}
+
+bool addsLine(const Reaction &reaction, bool ours, bool linesWanted)
+{
+    return linesWanted && !ours && !reaction.emoji.isEmpty();
+}
+
+QString reactionLine(const QString &emoji, const CommHistory::Event &target)
+{
+    return target.isValid() ? txt_qtn_msg_reacted_to(emoji, quoteOf(target.freeText()))
+                            : txt_qtn_msg_reacted(emoji);
 }
 
 } // namespace RTComLogger

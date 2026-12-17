@@ -35,6 +35,7 @@
 #include "TelepathyQt/Account"
 #include "TelepathyQt/TextChannel"
 #include "TelepathyQt/Message"
+#include "locstrings.h"
 #include "TelepathyQt/Connection"
 #include "TelepathyQt/ContactManager"
 
@@ -1271,7 +1272,17 @@ void Ut_TextChannelListener::reactions()
                  QStringLiteral("{\"%1\":\"👍\"}").arg(IM_USERNAME));
     CommHistory::Group g = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true);
     QVERIFY(g.lastEventId() != target);
-    QCOMPARE(fetchEvent(g.lastEventId()).freeText(), QStringLiteral("Reacted 👍"));
+    // commhistoryd tells of the reaction itself, whatever the text brought
+    QCOMPARE(fetchEvent(g.lastEventId()).freeText(),
+             txt_qtn_msg_reacted_to(QStringLiteral("👍"), QStringLiteral("Lunch?")));
+
+    // also when the reaction brings no text
+    QVERIFY(receive(QString(), {{QStringLiteral("silent"), true},
+                                {QStringLiteral("x-reaction-to"), token},
+                                {QStringLiteral("x-reaction"), QStringLiteral("❤️")}}));
+    g = fetchGroup(IM_ACCOUNT_PATH, IM_USERNAME, true);
+    QCOMPARE(fetchEvent(g.lastEventId()).freeText(),
+             txt_qtn_msg_reacted_to(QStringLiteral("❤️"), QStringLiteral("Lunch?")));
     const int line = g.lastEventId();
 
     QVERIFY(receive(QString(), {{QStringLiteral("silent"), true},

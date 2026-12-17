@@ -73,6 +73,7 @@
 #include "locstrings.h"
 #include "constants.h"
 #include "debug.h"
+#include <MDConfItem>
 
 // LOCAL DEFINITIONS
 // delivery report
@@ -191,6 +192,13 @@ bool mailboxHasUnread(const Tp::MessagePart &header)
 uint mailboxUnreadCount(const Tp::MessagePart &header)
 {
     return partValue<uint>(header, MAILBOX_UNREAD_COUNT, 0u);
+}
+
+// Whether reactions add lines to their chat, for views that show none on
+// their message: dconf /apps/commhistoryd/reaction-lines, on by default.
+bool reactionLinesWanted()
+{
+    return MDConfItem(QStringLiteral("/apps/commhistoryd/reaction-lines")).value(true).toBool();
 }
 
 QString supersedesToken(const Tp::MessagePart &header)
@@ -727,8 +735,7 @@ void TextChannelListener::handleMessages()
                                            reaction.emoji);
                         toModify(modifyEvents, target);
                     }
-                    if (reaction.emoji.isEmpty() || ours) {
-                        // taking a reaction away, or our own, adds no line
+                    if (!addsLine(reaction, ours, reactionLinesWanted())) {
                         if (target.isValid()) {
                             modifyMessages[target.groupId()] << message;
                             modifyTokens[target.groupId()].insertMulti(target.id(), message.messageToken());
@@ -737,6 +744,9 @@ void TextChannelListener::handleMessages()
                         }
                         break;
                     }
+                    // told in our words, from the reaction kept, not in any
+                    // text the connection manager sent with it
+                    event.setFreeText(reactionLine(reaction.emoji, target));
                 }
 
                 if (!supersedes.isEmpty()) {
